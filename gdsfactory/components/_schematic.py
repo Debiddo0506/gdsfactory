@@ -86,6 +86,9 @@ def _make_schematic(
     symbol: str,
     tags: list[str],
     ports: list[dict[str, str]],
+    x_side: float = 1.0,
+    y_side: float = 1.0,
+    spacing: float = 0.5,
 ) -> DSchematic:
     s = DSchematic()
     s.info["tags"] = tags
@@ -93,10 +96,10 @@ def _make_schematic(
     s.info["ports"] = ports
 
     side_to_xy = {
-        "left": (-1, 0, 180),
-        "right": (1, 0, 0),
-        "top": (0, 1, 90),
-        "bottom": (0, -1, 270),
+        "left": (-x_side, 0, 180),
+        "right": (x_side, 0, 0),
+        "top": (0, y_side, 90),
+        "bottom": (0, -y_side, 270),
     }
 
     # Pre-count ports per side for centering
@@ -105,7 +108,6 @@ def _make_schematic(
         side_counts[port["side"]] = side_counts.get(port["side"], 0) + 1
 
     seen_sides: dict[str, int] = {}
-    spacing = 0.5
     for port in ports:
         side = port["side"]
         idx = seen_sides.get(side, 0)
@@ -136,11 +138,25 @@ def schematic(
     symbol: str,
     tags: list[str],
     ports: list[dict[str, str]],
+    x_side: float = 1.0,
+    y_side: float = 1.0,
+    spacing: float = 0.5,
 ) -> Callable[..., DSchematic]:
-    """Returns a schematic function for use with @gf.cell(schematic_function=...)."""
+    """Returns a schematic function for use with @gf.cell(schematic_function=...).
+
+    Args:
+        symbol: Symbol name stored in schematic metadata.
+        tags: List of symbol category tags.
+        ports: List of port dicts with 'name', 'side', and 'type'.
+        x_side: Distance from origin for 'left'/'right' ports (default 1.0).
+        y_side: Distance from origin for 'top'/'bottom' ports (default 1.0).
+        spacing: Distance between multiple ports on the same side (default 0.5).
+    """
 
     def _schematic_fn(**kwargs: Any) -> DSchematic:
-        return _make_schematic(symbol, tags, ports)
+        return _make_schematic(
+            symbol, tags, ports, x_side=x_side, y_side=y_side, spacing=spacing
+        )
 
     return _schematic_fn
 
